@@ -1,4 +1,5 @@
 import { MicroFrontendsLab } from './micro-frontends/MicroFrontendsLab.jsx';
+import { ServiceWorkersLab } from './service-workers/ServiceWorkersLab.jsx';
 import { StorageLab } from './storage/StorageLab.jsx';
 import { WebVitalsLab } from './web-vitals/WebVitalsLab.jsx';
 
@@ -22,5 +23,11 @@ export const labs = [
     title: 'Micro Frontends',
     description: 'One shop, three teams, four compositions: iframes, Web Components, import maps and Module Federation.',
     Component: MicroFrontendsLab,
+  },
+  {
+    slug: 'service-workers',
+    title: 'Service Workers',
+    description: 'A proxy that lives in the browser: lifecycle, caching strategies, offline fallback and safe updates, with an offline-first news app.',
+    Component: ServiceWorkersLab,
   },
 ];

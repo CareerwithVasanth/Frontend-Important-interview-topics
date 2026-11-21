@@ -1,0 +1,77 @@
+/* Part of the app shell: precached by sw.js. {{ACCENT}} changes on every deploy so you can SEE which version you run. */
+:root {
+  --accent: {{ACCENT}};
+  --bg: #f7f7fa;
+  --panel: #fff;
+  --text: #1d1d24;
+  --muted: #6b6b78;
+  --border: #e3e3ea;
+  --ok: #15803d;
+  --ok-bg: #e9f8ee;
+  --err: #b91c1c;
+  --err-bg: #fdeeee;
+  --code-bg: #f2f2f6;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+h1, h2 { margin: 0 0 0.5rem; line-height: 1.25; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1rem; }
+p { margin: 0 0 0.5rem; }
+a { color: var(--accent); }
+code { font: 0.82rem ui-monospace, Menlo, Consolas, monospace; background: var(--code-bg); padding: 0.05rem 0.3rem; border-radius: 4px; }
+.muted { color: var(--muted); }
+.small { font-size: 0.85rem; }
+.row { display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center; }
+.spread { justify-content: space-between; }
+
+.app-bar { display: flex; align-items: center; gap: 1rem; padding: 0.75rem 1.5rem; background: var(--accent); color: #fff; }
+.app-bar a { color: #fff; text-decoration: none; }
+.app-bar .version { font: 600 0.8rem ui-monospace, Menlo, monospace; background: rgb(255 255 255 / 0.2); padding: 0.1rem 0.5rem; border-radius: 999px; }
+.app-bar .back { margin-left: auto; font-size: 0.85rem; opacity: 0.9; }
+
+.banner { display: flex; gap: 0.75rem; align-items: center; justify-content: center; flex-wrap: wrap; padding: 0.6rem 1rem; background: #fff7e0; border-bottom: 1px solid #f3d98b; }
+.banner[hidden] { display: none; }
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; max-width: 1280px; margin: 0 auto; padding: 1.25rem; align-items: start; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+.lab { display: flex; flex-direction: column; gap: 1rem; }
+.panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1rem; }
+.hint { background: var(--code-bg); border-radius: 8px; padding: 0.5rem 0.75rem; font-size: 0.85rem; margin-top: 0.75rem; }
+
+button { font: inherit; padding: 0.35rem 0.75rem; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: #fff; cursor: pointer; }
+button.secondary { background: transparent; color: var(--accent); }
+button.danger { color: var(--err); border-color: var(--err); }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+.banner button { background: var(--accent); color: #fff; }
+
+.headlines { list-style: none; padding: 0; margin: 0; }
+.headlines li { padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+.headlines a { font-weight: 600; }
+.headlines p { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.88rem; }
+
+.badge { display: inline-block; font-size: 0.75rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--code-bg); color: var(--muted); }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.err { background: var(--err-bg); color: var(--err); }
+
+.status { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 0.75rem; margin: 0 0 0.75rem; font-size: 0.88rem; }
+.status dt { color: var(--muted); }
+.status dd { margin: 0; }
+
+.cache { margin-bottom: 0.5rem; }
+.cache ul { margin: 0.2rem 0 0; padding-left: 1.2rem; font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; }
+
+.log { list-style: none; margin: 0; padding: 0; max-height: 360px; overflow: auto; font-size: 0.83rem; }
+.log li { display: flex; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid var(--border); }
+.log .icon { flex: none; width: 1.3rem; text-align: center; }
+.log .who { font: 600 0.72rem ui-monospace, Menlo, monospace; color: var(--muted); }
+
+.article, .offline { max-width: 720px; margin: 0 auto; padding: 1.25rem; }
+.article h1 { font-size: 1.6rem; }
+.stamp { font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 1rem; }
+.offline { text-align: center; padding-top: 3rem; }
+.offline .big { font-size: 4rem; }

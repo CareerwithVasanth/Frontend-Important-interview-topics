@@ -1,6 +1,7 @@
 import { cookiesRouter } from './cookies/routes.js';
 import { microFrontendsRouter } from './micro-frontends/routes.js';
 import { startTeamServers } from './micro-frontends/teams.js';
+import { serviceWorkersRouter } from './service-workers/routes.js';
 import { storageRouter } from './storage/routes.js';
 import { webVitalsRouter } from './web-vitals/routes.js';
 
@@ -14,4 +15,6 @@ export const modules = [
   { basePath: '/web-vitals', router: webVitalsRouter },
   // The shell pages live here; the micro frontends themselves are served by team servers on :4001/:4002.
   { basePath: '/micro-frontends', router: microFrontendsRouter, start: startTeamServers },
+  // The "Offline Daily" demo app and its sw.js. Served on :4000, so its service worker can never touch the React app on :5173.
+  { basePath: '/service-workers', router: serviceWorkersRouter },
 ];

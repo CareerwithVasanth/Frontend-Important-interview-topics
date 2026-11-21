@@ -1,6 +1,6 @@
 # Web Fundamentals Lab
 
-An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals and micro frontends today, with caching, CORS, and more to come.
+An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends and service workers today, with caching, CORS, and more to come.
 
 ```
 web-fundamentals-lab/
@@ -17,6 +17,9 @@ web-fundamentals-lab/
 │           ├── web-vitals/
 │           │   ├── routes.js   # slow assets (?delay=ms), no-store, serves pages/
 │           │   └── pages/      # plain HTML good/bad demo pairs (lcp, cls, inp)
+│           ├── service-workers/
+│           │   ├── routes.js   # serves demo/ at /service-workers/demo/, deploy/outage lab controls, slow headlines API
+│           │   └── demo/       # "Offline Daily": sw.js (the worker), app.js (the page), index/offline.html, app.css
 │           └── micro-frontends/
 │               ├── routes.js   # serves shell/ at /micro-frontends
 │               ├── teams.js    # starts the team servers on :4001 (products) and :4002 (cart)
@@ -37,6 +40,7 @@ web-fundamentals-lab/
             │   ├── indexeddb/      # Social feed backed by IndexedDB (feedDb.js = data layer)
             │   └── cache-storage/  # Photo gallery backed by the Cache API
             ├── web-vitals/ # Web Vitals lab UI (links out to the demo pages)
+            ├── service-workers/ # Service Workers chapter (links out to the Offline Daily demo)
             └── micro-frontends/ # Micro Frontends lab UI (links out to the demo shops)
 ```
 
@@ -156,6 +160,25 @@ Each team's code (`backend/src/modules/micro-frontends/teams/<team>/core.js`) is
 6. **CORS:** remove the `Access-Control-Allow-Origin` header in `teams.js`. The iframes demo keeps working, but Web Components and import maps break, because module scripts are always fetched in CORS mode. (The lab controls' status check will also report the team as unreachable.)
 
 `npm run dev:mf` starts only the three Module Federation apps. To try production builds, run `npm run build -w mf-products -w mf-cart -w mf-host`, then `npm run preview` in each of those workspaces. They use the same ports, and the outage switch works there too.
+
+## Service Workers lab
+
+Open http://localhost:5173/service-workers for the chapter: what a service worker is, the lifecycle (`register` → `install` → `waiting` → `activate` → `fetch`), the code, and common gotchas. The hands-on example is **Offline Daily**, a small news app at http://localhost:4000/service-workers/demo/ with a real `sw.js`. It lives on :4000, so its worker can never intercept the React app on :5173. Open it in a regular browser window, because some editor preview browsers block service workers.
+
+| Request | Strategy |
+|---------|----------|
+| App shell (`./`, `app.css`, `app.js`, `offline.html`) | Cache first, precached in `install` into `offline-daily-shell-<version>` |
+| Articles (`article.html?id=n`) | Network first, falls back to the saved copy, then to `offline.html` |
+| `api/headlines` (~1s) | Stale-while-revalidate |
+
+The page shows the worker's status (installing / waiting / active), the caches, and a live log of every request the worker handles. The lab controls are `POST __lab/deploy` (bumps the version inside `sw.js` and the app shell's accent colour) and `POST __lab/outage` (every request answers 503). The server state is in memory, so restarting the backend resets it to v1.
+
+1. Before you register, headlines take ~1s and the page is **not controlled**.
+2. Click **Register sw.js**. The log shows `install` and `activate`, then `clients.claim()` takes over the page without a reload.
+3. Refresh headlines twice: the first goes to the network (~1s), the second comes from the cache in a few ms.
+4. Open an article, then take the server down (or use DevTools → Application → Service workers → **Offline**) and reload. The home page and that article still work. Any other article shows `offline.html`.
+5. Click **Deploy a new version** and reload. The page keeps the old version and colour, and a banner says v2 is **waiting**.
+6. Click **Update & reload**. `SKIP_WAITING` → `activate` deletes `offline-daily-shell-v1` → the page reloads with the new colour.
 
 ## Adding a new lab (e.g. performance)
 

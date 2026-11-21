@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-version="{{VERSION}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>Offline Daily · Service Worker lab</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="app-bar">
+    <a href="./">📰 <b>Offline Daily</b></a>
+    <span class="version" title="Version of the HTML/CSS this page was built from">app shell {{VERSION}}</span>
+    <a class="back" href="http://localhost:5173/service-workers">← Back to the lesson</a>
+  </header>
+
+  <div id="update-banner" class="banner" hidden>
+    🎁 Version <b id="waiting-version"></b> is installed and <b>waiting</b>. This page still runs <b>{{VERSION}}</b>.
+    <button id="apply-update">Update &amp; reload</button>
+  </div>
+
+  <main class="layout">
+    <section class="panel app">
+      <div class="row spread">
+        <h1>Today's headlines</h1>
+        <button id="refresh">↻ Refresh headlines</button>
+      </div>
+      <p id="headline-meta" class="muted small">Loading…</p>
+      <ul id="headlines" class="headlines"></ul>
+      <p class="hint">
+        The page loads from the <b>app shell</b> (cache first). Headlines come from <code>api/headlines</code>
+        (stale-while-revalidate, ~1s on the network). Articles are <b>network first</b>, with a fallback to the copy you
+        read before or to <code>offline.html</code>.
+      </p>
+    </section>
+
+    <aside class="lab">
+      <section class="panel">
+        <h2>1 · Service worker status</h2>
+        <dl id="status" class="status"></dl>
+        <div class="row">
+          <button id="register">Register sw.js</button>
+          <button id="update" class="secondary">Check for updates</button>
+          <button id="unregister" class="secondary danger">Unregister &amp; clear caches</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>2 · The server (lab controls)</h2>
+        <p id="server" class="small">…</p>
+        <div class="row">
+          <button id="deploy" class="secondary">🚀 Deploy a new version</button>
+          <button id="outage" class="secondary">🔌 Take the server down</button>
+        </div>
+        <p class="muted small">"Server down" makes every request (except these controls) answer 503. The worker treats it like
+          being offline. DevTools → Application → Service workers → <b>Offline</b> gives you a real network failure.</p>
+      </section>
+
+      <section class="panel">
+        <div class="row spread">
+          <h2>3 · Cache Storage</h2>
+          <button id="refresh-caches" class="secondary">Refresh</button>
+        </div>
+        <div id="caches" class="small"></div>
+      </section>
+
+      <section class="panel">
+        <div class="row spread">
+          <h2>4 · What just happened</h2>
+          <button id="clear-log" class="secondary">Clear</button>
+        </div>
+        <ol id="log" class="log"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
