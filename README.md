@@ -1,6 +1,6 @@
 # Web Fundamentals Lab
 
-An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends and service workers today, with caching, CORS, and more to come.
+An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends, service workers and React lazy loading today, with caching, CORS, and more to come.
 
 ```
 web-fundamentals-lab/
@@ -41,7 +41,11 @@ web-fundamentals-lab/
             │   └── cache-storage/  # Photo gallery backed by the Cache API
             ├── web-vitals/ # Web Vitals lab UI (links out to the demo pages)
             ├── service-workers/ # Service Workers chapter (links out to the Offline Daily demo)
-            └── micro-frontends/ # Micro Frontends lab UI (links out to the demo shops)
+            ├── micro-frontends/ # Micro Frontends lab UI (links out to the demo shops)
+            └── react/      # React lab: overview + chapters
+                └── lazy-loading/   # React.lazy + Suspense + code splitting (chunkTracker.js = chunk log)
+                    ├── pages/      # mini app routes, each one its own lazy chunk
+                    └── widgets/    # eager QuickStats vs lazy BigDataTable, FlakyWidget for error handling
 ```
 
 ## Run it
@@ -179,6 +183,34 @@ The page shows the worker's status (installing / waiting / active), the caches, 
 4. Open an article, then take the server down (or use DevTools → Application → Service workers → **Offline**) and reload. The home page and that article still work. Any other article shows `offline.html`.
 5. Click **Deploy a new version** and reload. The page keeps the old version and colour, and a banner says v2 is **waiting**.
 6. Click **Update & reload**. `SKIP_WAITING` → `activate` deletes `offline-daily-shell-v1` → the page reloads with the new colour.
+
+## React lab
+
+Open http://localhost:5173/react. The first chapter, **Lazy loading & code splitting** (http://localhost:5173/react/lazy-loading), explains `React.lazy()`, `<Suspense fallback>` and dynamic `import()`, then lets you watch every chunk arrive. It runs entirely in the frontend, so the backend is not needed.
+
+Every lazy module goes through a small `track()` wrapper (`chunkTracker.js`) that writes the **chunk log** on the right: ⬇️ when `import()` is called, ✅ when it resolves, ♻️ when it is called again for a module that is already loaded. A **simulated network delay** (default 1s, clearly labelled as fake) holds the promise back so the Suspense fallback is visible on localhost. The real `import()` still starts at once, so each ⬇️ line matches a request in the Network tab at the same moment.
+
+| Demo | What is lazy | What it shows |
+|------|--------------|---------------|
+| Route-based splitting | The four pages of a mini app (Home / Dashboard / Reports / Settings) at `/react/lazy-loading/*` | One chunk per route, loaded on first visit only. Dashboard and Reports share `salesData.js`, which becomes a shared chunk. Settings has a named export mapped to `{ default }`. Options: **prefetch on hover** and **show the fallback on navigation** (untick it to see `startTransition` keep the old page) |
+| Component-based splitting | `BigDataTable` (~150 KB, 2,500 rows built into the module) | Loaded on the first click only, next to an eagerly imported `QuickStats` that never makes a request |
+| Failed chunk | `FlakyWidget` | Tick **Simulate a failed download**: an error boundary shows the error and a **Retry** that creates a new `lazy()` component |
+
+1. Open **DevTools → Network**, filter **JS**, reload the page, then clear the list.
+2. Click **Dashboard**: the fallback shows, the log says ⬇️ then ✅, and Network gets `Dashboard.jsx` and `salesData.js`. Click **Reports**: only `Reports.jsx` is requested.
+3. Go back to **Home** and then **Dashboard** again. No fallback, no log line, no request: a module is downloaded once and stays in the module map until a page reload.
+4. Show, hide and show **BigDataTable**. One request the first time, none after that.
+5. Reload, tick **Prefetch on hover**, untick **Show the fallback on navigation**, hover **Settings**, wait, then click. The request happened on hover, and the click shows ♻️ and the page instantly.
+
+**Dev vs production:** `vite dev` does not bundle, so Network shows one request per source file (`Dashboard.jsx`, `salesData.js`). To see real chunks:
+
+```bash
+npm run build -w frontend      # frontend/dist/assets: index-[hash].js plus Home-, Dashboard-, Reports-, Settings-,
+                               # BigDataTable-, FlakyWidget- and a shared salesData-[hash].js chunk
+npm run preview -w frontend    # serves dist/ on http://localhost:4173
+```
+
+Then open http://localhost:4173/react/lazy-loading and repeat the steps: Dashboard now loads `Dashboard-[hash].js` and `salesData-[hash].js` together (Vite preloads a chunk's dependencies in parallel), and Reports loads only `Reports-[hash].js`.
 
 ## Adding a new lab (e.g. performance)
 

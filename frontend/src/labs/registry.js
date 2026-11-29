@@ -1,4 +1,5 @@
 import { MicroFrontendsLab } from './micro-frontends/MicroFrontendsLab.jsx';
+import { ReactLab } from './react/ReactLab.jsx';
 import { ServiceWorkersLab } from './service-workers/ServiceWorkersLab.jsx';
 import { StorageLab } from './storage/StorageLab.jsx';
 import { WebVitalsLab } from './web-vitals/WebVitalsLab.jsx';
@@ -29,5 +30,11 @@ export const labs = [
     title: 'Service Workers',
     description: 'A proxy that lives in the browser: lifecycle, caching strategies, offline fallback and safe updates, with an offline-first news app.',
     Component: ServiceWorkersLab,
+  },
+  {
+    slug: 'react',
+    title: 'React',
+    description: 'Lazy loading and code splitting with React.lazy, Suspense and import(): watch each chunk load exactly once in the Network tab.',
+    Component: ReactLab,
   },
 ];
