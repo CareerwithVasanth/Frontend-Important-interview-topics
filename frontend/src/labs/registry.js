@@ -34,7 +34,7 @@ export const labs = [
   {
     slug: 'react',
     title: 'React',
-    description: 'Lazy loading and code splitting with React.lazy, Suspense and import(): watch each chunk load exactly once in the Network tab.',
+    description: 'Lazy loading and code splitting with React.lazy, Suspense and import(), plus forwardRef & useImperativeHandle: what a parent can do with a ref to a child.',
     Component: ReactLab,
   },
 ];

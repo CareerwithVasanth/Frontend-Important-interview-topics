@@ -71,6 +71,7 @@ export function lazyTracked(name, importer, options) {
 
 export const chunkLog = {
   clear: () => update({ entries: [] }),
+  note: log,
   setDelay: (delayMs) => update({ delayMs }),
   setSimulateFailure: (simulateFailure) => update({ simulateFailure }),
 };

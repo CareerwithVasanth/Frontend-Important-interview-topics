@@ -24,6 +24,25 @@ const BigDataTable = lazyTracked('BigDataTable', () => import('./widgets/BigData
 const loadFlakyWidget = () => import('./widgets/FlakyWidget.jsx');
 const makeFlakyWidget = () => lazyTracked('FlakyWidget', loadFlakyWidget, { canFail: true });
 
+// Code splitting without UI logic. These are plain functions outside any component: no lazy(), no Suspense, no
+// state, nothing rendered differently. The split point is just import() with a literal path.
+const NEEDS_CLONE_POLYFILL = !('structuredClone' in globalThis);
+if (NEEDS_CLONE_POLYFILL) {
+  track('structuredClone polyfill', () => import('./logic/structuredClonePolyfill.js'), { reason: 'feature detection' }).catch(() => {});
+}
+
+async function analyzeResponseTimes() {
+  try {
+    const { fakeResponseTimes, summarize } = await track('statistics.js', () => import('./logic/statistics.js'), { reason: 'plain function call' });
+    const s = summarize(fakeResponseTimes(10_000));
+    const ms = (v) => `${Math.round(v)}ms`;
+    chunkLog.note('📊', `summarize(): ${s.count.toLocaleString()} samples · p50 ${ms(s.p50)} · p95 ${ms(s.p95)} · p99 ${ms(s.p99)} · max ${ms(s.max)}. Full result in the console.`);
+    console.table(s);
+  } catch {
+    // track() already wrote the error to the chunk log.
+  }
+}
+
 const CODE_BASICS = `import { lazy, Suspense } from 'react';
 
 // 1. At module level, once. import() returns a Promise for the module, and the
@@ -48,6 +67,24 @@ const Reports = lazy(() => track('Reports page', () => import('./pages/Reports.j
 // Prefetch on hover: call the SAME import() early. The module system downloads it once,
 // so by the time React asks for it on click, it is already there.
 <NavLink to="reports" onMouseEnter={() => import('./pages/Reports.jsx')}>Reports</NavLink>`;
+
+const CODE_NO_UI = `// logic/statistics.js: plain functions. No React, no JSX, nothing to render.
+export function summarize(values) { /* count, mean, p50, p95, p99... */ }
+
+// 1. On demand, from an ordinary function: an event handler, a timer, a WebSocket message...
+async function analyzeResponseTimes() {
+  const { summarize } = await import('./logic/statistics.js'); // <- the split point
+  console.table(summarize(samples));
+}
+
+// 2. At startup, with no interaction at all: feature detection.
+//    Modern browsers skip the import(), so they never download the polyfill chunk.
+if (!('structuredClone' in globalThis)) {
+  import('./logic/structuredClonePolyfill.js');
+}
+
+// 3. Off the main thread: Vite always emits a worker file as its own chunk.
+const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });`;
 
 const CODE_RETRY = `class ChunkErrorBoundary extends Component {
   state = { error: null };
@@ -243,6 +280,36 @@ class ChunkErrorBoundary extends Component {
   }
 }
 
+function PlainJsSplitting() {
+  return (
+    <section className="card stack" style={{ gap: '0.5rem' }}>
+      <h2>3 · Splitting plain JavaScript (no UI logic)</h2>
+      <p>
+        Code splitting is a <b>bundler</b> feature, not a React feature. The bundler sees <code>import(&apos;./x.js&apos;)</code>{' '}
+        with a literal path at build time and emits a separate chunk for it. That happens whether or not any component,
+        route or condition is involved. <code>React.lazy()</code> is just one thing that <i>calls</i> <code>import()</code>.
+      </p>
+      <p>
+        <code>logic/statistics.js</code> has no React and no JSX, and it renders nothing. The button below calls an ordinary
+        function, defined outside any component, that imports the module and prints the result to the chunk log and the
+        console. There is no <code>lazy()</code>, no <code>&lt;Suspense&gt;</code>, no state, and this card renders exactly
+        the same before and after.
+      </p>
+      <div className="row">
+        <button onClick={analyzeResponseTimes}>Run analyzeResponseTimes()</button>
+        <span className="muted small">The first click downloads the chunk. Later clicks reuse it (♻️).</span>
+      </div>
+      <p className="muted small">
+        The second example runs once at page load, with no click at all: feature detection for <code>structuredClone</code>.{' '}
+        {NEEDS_CLONE_POLYFILL
+          ? <>This browser lacks it, so the polyfill chunk was requested (see the log).</>
+          : <>This browser already has it, so <code>structuredClonePolyfill-[hash].js</code> is in <code>dist/assets</code> but was <b>never requested</b>.</>}
+      </p>
+      <pre style={CODE_STYLE}>{CODE_NO_UI}</pre>
+    </section>
+  );
+}
+
 function ErrorHandling() {
   const { simulateFailure } = useChunkLog();
   const [show, setShow] = useState(false);
@@ -256,7 +323,7 @@ function ErrorHandling() {
 
   return (
     <section className="card stack" style={{ gap: '0.5rem' }}>
-      <h2>3 · When a chunk fails to load</h2>
+      <h2>4 · When a chunk fails to load</h2>
       <p>
         A lazy chunk is a network request, so it can fail: a flaky connection, or a deploy that deleted the old chunk
         files. The rejected <code>import()</code> is thrown during render, so an <b>error boundary</b> catches it.
@@ -330,6 +397,7 @@ export function LazyLoadingLab() {
         <div className="stack">
           <MiniApp />
           <ComponentSplitting />
+          <PlainJsSplitting />
           <ErrorHandling />
         </div>
         <div className="sticky">
@@ -363,6 +431,7 @@ ls frontend/dist/assets         # one hashed .js file per lazy module
 npm run preview -w frontend     # serves dist/ on http://localhost:4173`}</pre>
         <ul>
           <li>Each <code>import()</code> becomes its own file: <code>Home-[hash].js</code>, <code>Dashboard-[hash].js</code>, <code>Reports-[hash].js</code>, <code>Settings-[hash].js</code>, <code>BigDataTable-[hash].js</code> (the biggest, it carries the dataset) and <code>FlakyWidget-[hash].js</code>.</li>
+          <li>Plain JavaScript gets split the same way: <code>statistics-[hash].js</code> and <code>structuredClonePolyfill-[hash].js</code> contain no components at all.</li>
           <li><code>salesData.js</code> is used by two lazy pages, so it goes into a small <b>shared chunk</b> that is downloaded once, with whichever page comes first.</li>
           <li>Everything imported normally, like <code>QuickStats</code>, stays in the main <code>index-[hash].js</code>.</li>
           <li>The <code>[hash]</code> changes only when that file&apos;s content changes, so a server can cache chunks forever and a deploy only re-downloads what changed.</li>

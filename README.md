@@ -1,6 +1,6 @@
 # Web Fundamentals Lab
 
-An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends, service workers and React lazy loading today, with caching, CORS, and more to come.
+An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends, service workers, React lazy loading and React refs (`forwardRef` & `useImperativeHandle`) today, with caching, CORS, and more to come.
 
 ```
 web-fundamentals-lab/
@@ -43,9 +43,12 @@ web-fundamentals-lab/
             ├── service-workers/ # Service Workers chapter (links out to the Offline Daily demo)
             ├── micro-frontends/ # Micro Frontends lab UI (links out to the demo shops)
             └── react/      # React lab: overview + chapters
-                └── lazy-loading/   # React.lazy + Suspense + code splitting (chunkTracker.js = chunk log)
-                    ├── pages/      # mini app routes, each one its own lazy chunk
-                    └── widgets/    # eager QuickStats vs lazy BigDataTable, FlakyWidget for error handling
+                ├── lazy-loading/   # React.lazy + Suspense + code splitting (chunkTracker.js = chunk log)
+                │   ├── pages/      # mini app routes, each one its own lazy chunk
+                │   ├── widgets/    # eager QuickStats vs lazy BigDataTable, FlakyWidget for error handling
+                │   └── logic/      # plain JS (no React) split with import(): statistics.js, a polyfill
+                └── forward-ref/    # forwardRef & useImperativeHandle (ForwardRefLab.jsx = the chapter)
+                    └── components/ # TextInputs.jsx (plain / forwardRef / handle / React 19 ref prop), RealWorld.jsx (form + scroll list)
 ```
 
 ## Run it
@@ -194,6 +197,7 @@ Every lazy module goes through a small `track()` wrapper (`chunkTracker.js`) tha
 |------|--------------|---------------|
 | Route-based splitting | The four pages of a mini app (Home / Dashboard / Reports / Settings) at `/react/lazy-loading/*` | One chunk per route, loaded on first visit only. Dashboard and Reports share `salesData.js`, which becomes a shared chunk. Settings has a named export mapped to `{ default }`. Options: **prefetch on hover** and **show the fallback on navigation** (untick it to see `startTransition` keep the old page) |
 | Component-based splitting | `BigDataTable` (~150 KB, 2,500 rows built into the module) | Loaded on the first click only, next to an eagerly imported `QuickStats` that never makes a request |
+| Plain JavaScript (no UI logic) | `logic/statistics.js` and `logic/structuredClonePolyfill.js` | Code splitting is a bundler feature, not a React one. An ordinary function calls `import()` (no `lazy()`, no `<Suspense>`, no state) and prints the result to the log and the console. The polyfill is imported only when feature detection fails, so modern browsers never request it |
 | Failed chunk | `FlakyWidget` | Tick **Simulate a failed download**: an error boundary shows the error and a **Retry** that creates a new `lazy()` component |
 
 1. Open **DevTools → Network**, filter **JS**, reload the page, then clear the list.
@@ -206,11 +210,31 @@ Every lazy module goes through a small `track()` wrapper (`chunkTracker.js`) tha
 
 ```bash
 npm run build -w frontend      # frontend/dist/assets: index-[hash].js plus Home-, Dashboard-, Reports-, Settings-,
-                               # BigDataTable-, FlakyWidget- and a shared salesData-[hash].js chunk
+                               # BigDataTable-, FlakyWidget-, statistics-, structuredClonePolyfill-
+                               # and a shared salesData-[hash].js chunk
 npm run preview -w frontend    # serves dist/ on http://localhost:4173
 ```
 
 Then open http://localhost:4173/react/lazy-loading and repeat the steps: Dashboard now loads `Dashboard-[hash].js` and `salesData-[hash].js` together (Vite preloads a chunk's dependencies in parallel), and Reports loads only `Reports-[hash].js`.
+
+### forwardRef & useImperativeHandle
+
+The second chapter (http://localhost:5173/react/forward-ref) shows what a parent can do with a `ref` to a child component. Every button is something the **parent** does with its ref, and the **ref log** on the right shows it (👆), what ran inside the child (🧩) and any error (❌). Frontend only, no backend needed.
+
+| Demo | Child component | What it shows |
+|------|-----------------|---------------|
+| 1 · The problem | `PlainInput`, a plain function component | `ref.current` stays `null` and `.focus()` throws. A function component has no instance, so the ref goes nowhere unless the component attaches it (React 19 passes it as `props.ref`, React 18 dropped it with a warning) |
+| 2 · `forwardRef` | `ForwardedInput` | The parent gets the whole `HTMLInputElement` (400+ properties). 😬 buttons change its outline, `value` and `disabled` behind React's back: the box and the React-state badge disagree, and **Re-render child** shows React overwriting the parent's value |
+| 3 · `useImperativeHandle` | `HandleInput` | `ref.current` is only `{ focus, clear, isValid }`. `style` and `remove()` throw a `TypeError`. Changing the `maxLength` prop (a dependency) logs 🔁 a new handle |
+| 4 · Real-world | `FormSection`, `ScrollableList` | The page calls `validate()` / `getValues()` / `reset()` and `scrollToItem(42)` without knowing the inputs or the `<div>` structure inside |
+| 5 · React 19 | `PropRefInput` | No `forwardRef`: `ref` is a regular prop, and `useImperativeHandle` works the same |
+
+1. Open **DevTools → Console** and click **Inspect ref.current** in demos 2 and 3: a full DOM node vs a plain object with three methods.
+2. In demo 2, type something, click **😬 value = …** (the badge still shows your text), then **Re-render child** (the box goes back to your text).
+3. In demo 3, try **❌ style.outline** and **❌ remove()**, then switch **maxLength** to 10 and call **isValid()** again.
+4. In demo 4, click **Submit** with an empty form: the child focuses the first invalid field by itself.
+
+The chapter ends with the comparison and "when to use what" tables, common mistakes and interview one-liners.
 
 ## Adding a new lab (e.g. performance)
 

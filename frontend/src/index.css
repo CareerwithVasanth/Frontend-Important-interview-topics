@@ -149,3 +149,7 @@ button.like.liked { color: var(--err); font-weight: 600; }
 .fallback { display: flex; gap: 0.5rem; align-items: center; padding: 1rem 0; color: var(--muted); }
 .spinner { width: 1rem; height: 1rem; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* React lab: forwardRef & useImperativeHandle scroll container */
+.scroll-list { position: relative; height: 180px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; font-size: 0.85rem; }
+.scroll-list > div { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--border); }
