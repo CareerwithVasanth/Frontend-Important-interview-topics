@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { EventLog } from '../../storage/EventLog.jsx';
 import { useEventLog } from '../../storage/useEventLog.js';
-import { CODE_FORWARD_FULL, CODE_HANDLE_FULL } from './codeSamples.js';
+import { CODE_FORWARD_FULL, CODE_HANDLE_FULL, CODE_REACT_18_FULL, CODE_REACT_19_FULL } from './codeSamples.js';
 import { FormSection, ScrollableList } from './components/RealWorld.jsx';
 import { ForwardedInput, HandleInput, PlainInput, PropRefInput } from './components/TextInputs.jsx';
 
@@ -46,20 +46,17 @@ function SignupPage() {
 // Same idea for a scroll container: the parent calls listRef.current.scrollToItem(42)
 // without knowing anything about the <div> structure inside.`;
 
-const CODE_REACT_19 = `// React 19+: no forwardRef. ref is a regular prop on function components.
-function CustomInput({ ref, ...props }) {
-  const localRef = useRef(null);
-  useImperativeHandle(ref, () => ({
-    focus() { localRef.current.focus(); },
-    clear() { /* ... */ },
-  }), []);
-  return <input ref={localRef} {...props} />;
-}
-
-// Or forward it straight to the DOM node, like forwardRef did:
-function PlainInput({ ref, ...props }) {
-  return <input ref={ref} {...props} />;
-}`;
+const REACT_18_VS_19 = [
+  ['How the child receives ref', <>Second argument of the <code>forwardRef</code> render function: <code>(props, ref)</code></>, <>A regular prop: <code>function Input(&#123; ref &#125;)</code></>],
+  [<><code>props.ref</code></>, <><code>undefined</code>: React strips <code>ref</code> out of props</>, 'The ref the parent passed'],
+  [<>Ref on a function component without <code>forwardRef</code></>, <><code>ref.current</code> stays <code>null</code>, plus a &quot;Function components cannot be given refs&quot; warning</>, <>Works: the ref arrives as <code>props.ref</code>. Nothing happens only if the child ignores it</>],
+  [<><code>forwardRef</code></>, 'Required', 'Still works, but not needed. Planned for deprecation in a future version'],
+  [<><code>useImperativeHandle</code></>, 'Same hook, same arguments', 'Unchanged'],
+  ['Parent code', <><code>useRef</code> + <code>&lt;Child ref=&#123;r&#125; /&gt;</code></>, 'Unchanged'],
+  ['Callback ref cleanup', <>React calls the callback again with <code>null</code> on unmount</>, <>The callback can <b>return a cleanup function</b>, which React calls on unmount instead</>],
+  [<>Reading <code>element.ref</code> (libraries that clone elements)</>, <><code>element.ref</code></>, <>Deprecated: read <code>element.props.ref</code></>],
+  ['Class components', <>The ref points to the instance</>, <>Unchanged: <code>ref</code> is not passed as a prop to classes</>],
+];
 
 const SYNTAX = [
   ['ref', 'The ref received from the parent (second argument of forwardRef, or the ref prop in React 19)'],
@@ -348,7 +345,21 @@ function React19Demo({ log }) {
         <button onClick={() => run('inputRef.current.focus()', () => inputRef.current.focus())}>focus()</button>
         <button onClick={() => run('inputRef.current.clear()', () => inputRef.current.clear())}>clear()</button>
       </div>
-      <pre style={CODE_STYLE}>{CODE_REACT_19}</pre>
+      <h3 style={{ marginTop: '0.5rem' }}>React 18 vs React 19: what changed</h3>
+      <table>
+        <thead><tr><th /><th>React 18</th><th>React 19</th></tr></thead>
+        <tbody>
+          {REACT_18_VS_19.map(([aspect, before, after], i) => <tr key={i}><td><b>{aspect}</b></td><td>{before}</td><td>{after}</td></tr>)}
+        </tbody>
+      </table>
+      <p className="muted small">
+        The two files below build the same app. Only the children change: <code>forwardRef(function (props, ref))</code>{' '}
+        becomes <code>function (&#123; ref &#125;)</code>. The <code>useImperativeHandle</code> call and the whole parent stay identical.
+      </p>
+      <h3 style={{ marginTop: '0.5rem' }}>Complete code: React 18</h3>
+      <pre style={CODE_STYLE}>{CODE_REACT_18_FULL}</pre>
+      <h3 style={{ marginTop: '0.5rem' }}>Complete code: React 19</h3>
+      <pre style={CODE_STYLE}>{CODE_REACT_19_FULL}</pre>
     </Demo>
   );
 }

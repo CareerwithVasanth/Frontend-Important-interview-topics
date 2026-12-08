@@ -1,4 +1,4 @@
-// Complete, copy-paste-ready versions of demos 2 and 3. Each one is a whole file: imports, child, parent.
+// Complete, copy-paste-ready versions of demos 2, 3 and 5. Each one is a whole file: imports, child, parent.
 
 export const CODE_FORWARD_FULL = `import { forwardRef, useRef, useState } from 'react';
 
@@ -140,3 +140,120 @@ export default function App() {
     </>
   );
 }`;
+
+// Demo 5: the same app written for React 18 and for React 19. Only the children change.
+
+export const CODE_REACT_18_FULL = `// React 18
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+
+// 1. Forward the ref straight to a DOM node.
+const PlainInput = forwardRef(function PlainInput(props, ref) {
+  //                                                    ^ ref is a separate SECOND argument
+  return <input ref={ref} {...props} />;
+});
+
+// 2. Expose a custom handle instead of the DOM node.
+const CustomInput = forwardRef(function CustomInput({ placeholder }, ref) {
+  const localRef = useRef(null);
+  const [value, setValue] = useState('');
+
+  useImperativeHandle(ref, () => ({
+    focus() {
+      localRef.current.focus();
+    },
+    clear() {
+      setValue('');
+    },
+  }), []);
+
+  return (
+    <input
+      ref={localRef}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      placeholder={placeholder}
+    />
+  );
+});
+
+// ❌ Without forwardRef, React 18 strips ref from props:
+// function BrokenInput(props) {
+//   return <input ref={props.ref} />; // props.ref is undefined
+// }
+// <BrokenInput ref={someRef} /> → someRef.current stays null, and React warns:
+// "Function components cannot be given refs. Did you mean to use React.forwardRef()?"
+
+// Parent
+export default function App() {
+  const plainRef = useRef(null);  // will be the <input> DOM node
+  const handleRef = useRef(null); // will be { focus, clear }
+
+  return (
+    <>
+      <PlainInput ref={plainRef} placeholder="PlainInput" />
+      <button onClick={() => plainRef.current.focus()}>Focus PlainInput</button>
+
+      <CustomInput ref={handleRef} placeholder="CustomInput" />
+      <button onClick={() => handleRef.current.focus()}>focus()</button>
+      <button onClick={() => handleRef.current.clear()}>clear()</button>
+      <button onClick={() => console.log(handleRef.current)}>Inspect ref.current</button>
+    </>
+  );
+}`;
+
+export const CODE_REACT_19_FULL = `// React 19
+import { useImperativeHandle, useRef, useState } from 'react'; // no forwardRef import
+
+// 1. Forward the ref straight to a DOM node.
+function PlainInput({ ref, ...props }) {
+  //                 ^ ref is a regular prop, destructured like any other
+  return <input ref={ref} {...props} />;
+}
+
+// 2. Expose a custom handle instead of the DOM node.
+function CustomInput({ ref, placeholder }) {
+  const localRef = useRef(null);
+  const [value, setValue] = useState('');
+
+  useImperativeHandle(ref, () => ({ // same hook, same arguments
+    focus() {
+      localRef.current.focus();
+    },
+    clear() {
+      setValue('');
+    },
+  }), []);
+
+  return (
+    <input
+      ref={localRef}
+      value={value}
+      onChange={(e) => setValue(e.target.value)}
+      placeholder={placeholder}
+    />
+  );
+}
+
+// Parent: identical to React 18. Nothing changes on the parent side.
+export default function App() {
+  const plainRef = useRef(null);  // will be the <input> DOM node
+  const handleRef = useRef(null); // will be { focus, clear }
+
+  return (
+    <>
+      <PlainInput ref={plainRef} placeholder="PlainInput" />
+      <button onClick={() => plainRef.current.focus()}>Focus PlainInput</button>
+
+      <CustomInput ref={handleRef} placeholder="CustomInput" />
+      <button onClick={() => handleRef.current.focus()}>focus()</button>
+      <button onClick={() => handleRef.current.clear()}>clear()</button>
+      <button onClick={() => console.log(handleRef.current)}>Inspect ref.current</button>
+    </>
+  );
+}
+
+// New in React 19: a callback ref can return a cleanup function.
+// <input ref={(node) => {
+//   node.focus();
+//   return () => console.log('removed'); // runs on unmount, instead of calling the ref with null
+// }} />`;
