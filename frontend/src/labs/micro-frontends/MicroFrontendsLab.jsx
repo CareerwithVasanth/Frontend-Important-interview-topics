@@ -1,6 +1,11 @@
+import { useRef, useState } from 'react';
+import { CODE_REFERENCE } from './codeSamples.js';
+
 // Like the Web Vitals demos, these are NOT React routes: each approach is a separate "shop" page whose
 // micro frontends are loaded from other origins (team servers), so they open in a new tab.
 const SHELL_BASE = 'http://localhost:4000/micro-frontends';
+// The global <pre> style wraps with break-all, which splits code mid-word. Scroll instead.
+const CODE_STYLE = { whiteSpace: 'pre', wordBreak: 'normal', overflowX: 'auto' };
 
 const TEAMS = [
   { team: 'Shell (platform team)', serves: 'Container page, layout, header, cart count', where: ':4000 (Express) · :5180 (Vite host)' },
@@ -54,7 +59,79 @@ const DEMOS = [
   },
 ];
 
+function CodeReference({ active, onSelect, sectionRef }) {
+  const approach = CODE_REFERENCE.find((a) => a.key === active);
+  const [flavor, setFlavor] = useState('demo');
+  const showReact = flavor === 'react' && Boolean(approach.reactSamples);
+  const samples = showReact ? approach.reactSamples : approach.samples;
+  return (
+    <section className="card stack" ref={sectionRef} style={{ gap: '0.75rem', scrollMarginTop: '4rem' }}>
+      <div>
+        <h2>Code reference</h2>
+        <p className="muted small">
+          The key code behind each demo, trimmed to what matters for an interview (<code>// …</code> marks removed lines).
+          Paths are relative to <code>backend/src/modules/micro-frontends/</code> unless they start with <code>module-federation/</code>.
+          Switch to <b>⚛️ React version</b> to see the same pattern with a React shell and React teams.
+        </p>
+      </div>
+      <nav className="tabs" role="tablist">
+        {CODE_REFERENCE.map((a) => (
+          <a
+            key={a.key}
+            href={`#code-${a.key}`}
+            role="tab"
+            aria-selected={a.key === active}
+            className={a.key === active ? 'active' : undefined}
+            onClick={(e) => { e.preventDefault(); onSelect(a.key); }}
+          >
+            {a.title}
+          </a>
+        ))}
+      </nav>
+      {approach.reactSamples ? (
+        <div className="row" role="group" aria-label="Code flavor">
+          <button type="button" className={flavor === 'demo' ? undefined : 'secondary'} aria-pressed={flavor === 'demo'} onClick={() => setFlavor('demo')}>
+            Demo source (vanilla JS)
+          </button>
+          <button type="button" className={flavor === 'react' ? undefined : 'secondary'} aria-pressed={flavor === 'react'} onClick={() => setFlavor('react')}>
+            ⚛️ React version
+          </button>
+        </div>
+      ) : (
+        <p className="muted small" style={{ margin: 0 }}>⚛️ This demo is already built with React, so the demo source is the React version.</p>
+      )}
+      <div className="lesson" role="tabpanel" style={{ marginBottom: 0 }}>
+        <b>Key idea:</b> {showReact ? approach.reactIdea : approach.idea}
+      </div>
+      {showReact && (
+        <p className="muted small" style={{ margin: 0 }}>
+          <code>ProductList({'{ currency, onAdd }'})</code> and <code>CartPanel({'{ lines, currency, onClear }'})</code> are the
+          same plain React components as in the Module Federation demo. Only the wrapper around them changes. These are
+          illustrations of the pattern, not files in this repo.
+        </p>
+      )}
+      {samples.map((sample) => (
+        <div key={sample.file}>
+          <div className="row" style={{ justifyContent: 'space-between' }}>
+            <b>{sample.label}</b>
+            <code className="muted">{sample.file}</code>
+          </div>
+          <pre style={CODE_STYLE}>{sample.code}</pre>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function MicroFrontendsLab() {
+  const [activeCode, setActiveCode] = useState(CODE_REFERENCE[0].key);
+  const codeRef = useRef(null);
+
+  function showCode(key) {
+    setActiveCode(key);
+    codeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   return (
     <main className="container stack">
       <div>
@@ -90,6 +167,7 @@ export function MicroFrontendsLab() {
             <p className="small">{demo.summary}</p>
             <div className="row">
               <a className="button good" href={demo.href} target="_blank" rel="noreferrer">Open demo ↗</a>
+              <button type="button" className="secondary" onClick={() => showCode(demo.key)}>View code ↓</button>
             </div>
             <div className="lesson">
               <b>Try this</b>
@@ -99,6 +177,8 @@ export function MicroFrontendsLab() {
           </section>
         ))}
       </div>
+
+      <CodeReference active={activeCode} onSelect={setActiveCode} sectionRef={codeRef} />
 
       <section className="card">
         <h2>Comparison</h2>
