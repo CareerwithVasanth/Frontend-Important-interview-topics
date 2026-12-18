@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useEventLog } from '../../../storage/useEventLog.js';
 import { postJson, seconds } from '../api.js';
 import { WEBSOCKETS } from '../codeSamples.js';
-import { PatternLayout, StatusBadge, TickerCard, Timeline, useNow, WireStats } from '../components.jsx';
+import { PatternLayout, StatusBadge, TickerCard, Timeline, WireStats } from '../components.jsx';
+import { useNow } from '../useNow.js';
 import { READY_STATE_WS, useWebSocket } from '../transports.js';
 import { useWire } from '../useWire.js';
 

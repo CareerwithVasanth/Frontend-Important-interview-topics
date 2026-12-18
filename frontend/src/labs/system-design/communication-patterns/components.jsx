@@ -1,17 +1,9 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { EventLog } from '../../storage/EventLog.jsx';
-import { formatPrice, getJson, postJson, seconds } from './api.js';
+import { avgDelay, formatPrice, getJson, postJson, seconds } from './api.js';
+import { useNow } from './useNow.js';
 
 const CODE_STYLE = { whiteSpace: 'pre', wordBreak: 'normal', overflowX: 'auto' };
-
-export function useNow(intervalMs = 250) {
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), intervalMs);
-    return () => clearInterval(timer);
-  }, [intervalMs]);
-  return now;
-}
 
 /* ------------------------------------------------------------------ */
 /* Server panel: change the data, toggle auto-publish                  */
@@ -20,16 +12,14 @@ export function ServerControls() {
   const [state, setState] = useState({ auto: null, connections: null, last: null, error: null, busy: false });
 
   // This panel itself is plain request–response: it only knows what it asked for.
-  const refresh = useCallback(async () => {
-    try {
-      const data = await getJson('/control');
-      setState((s) => ({ ...s, auto: data.auto, connections: data.connections, error: null }));
-    } catch {
-      setState((s) => ({ ...s, error: 'Backend not reachable. Start everything with npm run dev (API on :4000).' }));
-    }
-  }, []);
+  const refresh = useCallback(() => getJson('/control').then(
+    (data) => setState((s) => ({ ...s, auto: data.auto, connections: data.connections, error: null })),
+    () => setState((s) => ({ ...s, error: 'Backend not reachable. Start everything with npm run dev (API on :4000).' })),
+  ), []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
 
   async function publish() {
     setState((s) => ({ ...s, busy: true }));
@@ -108,10 +98,6 @@ export function TickerCard({ wire, compact = false }) {
 /* ------------------------------------------------------------------ */
 /* Counters                                                            */
 /* ------------------------------------------------------------------ */
-export function avgDelay(stats) {
-  return stats.fresh ? stats.totalDelay / stats.fresh : null;
-}
-
 export function WireStats({ wire, requestsLabel = 'HTTP requests sent', only }) {
   const s = wire.stats;
   const avg = avgDelay(s);

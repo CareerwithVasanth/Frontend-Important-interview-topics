@@ -27,3 +27,5 @@ export const sleep = (ms, signal) =>
 
 export const formatPrice = (n) => `$${n.toFixed(2)}`;
 export const seconds = (ms) => `${(ms / 1000).toFixed(1)}s`;
+
+export const avgDelay = (stats) => (stats.fresh ? stats.totalDelay / stats.fresh : null);

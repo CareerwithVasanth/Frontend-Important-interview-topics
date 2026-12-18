@@ -1,5 +1,6 @@
 import { Link, Navigate, NavLink, Route, Routes } from 'react-router';
 import { CommunicationPatternsLab } from './communication-patterns/CommunicationPatternsLab.jsx';
+import { ThreatModelingLab } from './threat-modeling/ThreatModelingLab.jsx';
 
 const BASE = '/system-design';
 
@@ -9,6 +10,12 @@ const SECTIONS = [
     title: '🌐 Client–server communication patterns',
     description: 'Request–response, polling, long polling, Server-Sent Events and WebSockets, all watching the same live server. Race them side by side and chat between tabs.',
     Component: CommunicationPatternsLab,
+  },
+  {
+    path: 'threat-modeling',
+    title: '🛡️ Frontend security threat modeling',
+    description: 'Map browser trust boundaries, trace a stored-XSS threat, and compare the vulnerable rendering pattern with its safe fix.',
+    Component: ThreatModelingLab,
   },
 ];
 
@@ -31,8 +38,8 @@ export function SystemDesignLab() {
       <div>
         <h1>🏗️ System Design</h1>
         <p className="muted">
-          Frontend system design building blocks. Each chapter runs a real client against a real Node server, so you can see
-          the trade-offs in DevTools instead of just reading about them.
+          Frontend system design building blocks, from live client–server patterns to browser security threat modeling.
+          Explore the trade-offs with working demos and guided walkthroughs.
         </p>
       </div>
 

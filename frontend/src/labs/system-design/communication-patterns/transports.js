@@ -159,7 +159,8 @@ export function useLongPolling(wire, { running, timeoutMs }) {
 export const READY_STATE_SSE = ['CONNECTING', 'OPEN', 'CLOSED'];
 
 export function useEventSource(wire, { connected, onNotification }) {
-  const [readyState, setReadyState] = useState(2);
+  // Starts at CONNECTING; the effect only updates it from EventSource callbacks.
+  const [readyState, setReadyState] = useState(0);
   const [frames, setFrames] = useState([]);
   const notifyRef = useRef(onNotification);
   useEffect(() => { notifyRef.current = onNotification; }, [onNotification]);
@@ -170,7 +171,6 @@ export function useEventSource(wire, { connected, onNotification }) {
 
     const es = new EventSource(`${API}/events`);
     let spanId = wire.openSpan();
-    setReadyState(es.readyState);
     wire.log('🤝', `new EventSource("${API}/events"): one GET that the server never finishes`);
 
     es.onopen = () => {
@@ -213,12 +213,12 @@ export function useEventSource(wire, { connected, onNotification }) {
     return () => {
       es.close();
       if (spanId !== null) wire.closeSpan(spanId, 'closed');
-      setReadyState(2);
+      setReadyState(0); // ready for the next connect
       wire.log('⏹️', 'eventSource.close(): stream closed by the client, no reconnect');
     };
   }, [connected, wire]);
 
-  return { readyState, frames };
+  return { readyState: connected ? readyState : 2, frames };
 }
 
 /* ------------------------------------------------------------------ */

@@ -47,7 +47,7 @@ const INTERVIEW = [
   ['SSE vs WebSockets?', 'SSE is one-way (server → client) over plain HTTP, with automatic reconnect and resume via Last-Event-ID. WebSockets are two-way, support binary and have lower overhead per message, but you build reconnect and the message protocol yourself.'],
   ['Why does ChatGPT stream with SSE and not WebSockets?', 'The client sends one prompt (a normal POST) and the server streams many tokens back: a one-way stream. SSE-style streaming over HTTP works with existing auth, load balancers and HTTP/2, with no socket state to manage.'],
   ['How do you scale WebSockets to many servers?', 'Each server only knows its own sockets, so broadcasts go through a pub/sub layer (Redis, Kafka, NATS). Load balancers need to support Upgrade and often sticky sessions. Plan for reconnect storms with backoff + jitter.'],
-  ['What happens to SSE / WebSocket when the network drops?', 'EventSource reconnects by itself after `retry` ms and sends Last-Event-ID so the server can replay missed events. WebSocket fires onclose and stays closed; the app must reconnect and resync state.'],
+  ['What happens to SSE / WebSocket when the network drops?', 'EventSource reconnects by itself after the server’s retry delay and sends Last-Event-ID so the server can replay missed events. WebSocket fires onclose and stays closed; the app must reconnect and resync state.'],
   ['Are WebSockets protected by CORS?', 'No. A page on any site can open a WebSocket to your server and the browser sends your cookies. The server must check the Origin header during the handshake (Cross-Site WebSocket Hijacking).'],
 ];
 

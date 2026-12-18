@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useEventLog } from '../../../storage/useEventLog.js';
 import { seconds } from '../api.js';
 import { POLLING } from '../codeSamples.js';
-import { PatternLayout, TickerCard, Timeline, useNow, WireStats } from '../components.jsx';
+import { PatternLayout, TickerCard, Timeline, WireStats } from '../components.jsx';
+import { useNow } from '../useNow.js';
 import { usePolling } from '../transports.js';
 import { useWire } from '../useWire.js';
 

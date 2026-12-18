@@ -1,6 +1,6 @@
 # Web Fundamentals Lab
 
-An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends, service workers, React lazy loading and React refs (`forwardRef` & `useImperativeHandle`) today, with caching, CORS, and more to come.
+An end-to-end **React (Vite) + Node (Express)** playground for learning how the web works: browser storage (cookies, IndexedDB, Cache Storage), Core Web Vitals, micro frontends, service workers, React lazy loading, React refs (`forwardRef` & `useImperativeHandle`) and system design (client–server communication patterns) today, with caching, CORS, and more to come.
 
 ```
 web-fundamentals-lab/
@@ -13,6 +13,10 @@ web-fundamentals-lab/
 │       └── modules/
 │           ├── index.js    # ← register new backend labs here
 │           ├── cookies/routes.js
+│           ├── communication-patterns/
+│           │   ├── ticker.js     # the shared live price every pattern watches (auto-publishes every 3–8s)
+│           │   ├── routes.js     # /ticker, /long-poll, /events (SSE) + server controls (publish, auto, drop)
+│           │   └── websocket.js  # `ws` server on the same port (/api/communication-patterns/ws), chat + price push
 │           ├── storage/routes.js   # slow feed API + slow photos (no-store) for the IndexedDB / Cache Storage demos
 │           ├── web-vitals/
 │           │   ├── routes.js   # slow assets (?delay=ms), no-store, serves pages/
@@ -42,6 +46,8 @@ web-fundamentals-lab/
             ├── web-vitals/ # Web Vitals lab UI (links out to the demo pages)
             ├── service-workers/ # Service Workers chapter (links out to the Offline Daily demo)
             ├── micro-frontends/ # Micro Frontends lab UI (links out to the demo shops)
+            ├── system-design/ # System Design lab: overview + chapters
+            │   └── communication-patterns/ # 5 patterns + race (transports.js = one hook per pattern, useWire.js = stats + timeline)
             └── react/      # React lab: overview + chapters
                 ├── lazy-loading/   # React.lazy + Suspense + code splitting (chunkTracker.js = chunk log)
                 │   ├── pages/      # mini app routes, each one its own lazy chunk
@@ -236,7 +242,22 @@ The second chapter (http://localhost:5173/react/forward-ref) shows what a parent
 
 The chapter ends with the comparison and "when to use what" tables, common mistakes and interview one-liners.
 
+## System Design lab
+
+Open http://localhost:5173/system-design. The first chapter, **Client–server communication patterns**, has a tab for each pattern from the [careerwithvasanth lesson](https://www.careerwithvasanth.com/learn/system-design/client-server-interaction-patterns), all running against **the same live server data**: a fake `ACME` stock price that changes every 3–8s, or when you click **🚀 Change the price now**. Every tab draws a **timeline** of requests and messages (◆ = server change, red bar = how long the page took to find out) and counts requests, wasted responses, missed versions and average delay.
+
+| Tab | Backend | Try this |
+|-----|---------|----------|
+| 1 · Request–response | `GET /api/communication-patterns/ticker?delay=ms` | Fetch, then change the price: the page stays stale until you fetch again |
+| 2 · Polling | same endpoint, called on a timer | Compare 0.5s vs 10s: wasted requests vs delay. Click 🚀 three times fast to miss versions. Pause when the tab is hidden |
+| 3 · Long polling | `GET /long-poll?since=<version>&timeout=ms`: held until a change, `204` on timeout | Watch the pending request end the moment you click 🚀. Stop the backend to see exponential backoff |
+| 4 · SSE | `GET /events` (`text/event-stream`, `id:`, `retry:`, named `notification` events, heartbeat) | **Drop & publish 2 while down**: the browser reconnects by itself with `Last-Event-ID` and the server replays what you missed |
+| 5 · WebSockets | `ws` on the same port, `Origin` checked in the upgrade | Open two tabs and chat. Ping for round-trip time. **Server restart** with auto-reconnect on vs off |
+| 🏁 Race | all of the above | All five clients side by side against the same changes |
+
+The Vite proxy forwards WebSocket upgrades too (`ws: true` in `vite.config.js`), so every pattern is same-origin. Use DevTools → Network: the **EventStream** tab on the `events` request, and the **WS → Messages** tab on the `ws` request.
+
 ## Adding a new lab (e.g. performance)
 
-1. Backend: create `backend/src/modules/<lab>/routes.js` exporting an Express `Router`, then add it to [`backend/src/modules/index.js`](backend/src/modules/index.js). Add an optional `start()` if the lab needs extra servers (see `micro-frontends`).
+1. Backend: create `backend/src/modules/<lab>/routes.js` exporting an Express `Router`, then add it to [`backend/src/modules/index.js`](backend/src/modules/index.js). Add an optional `start(server)` if the lab needs extra servers (see `micro-frontends`) or wants to attach to the main HTTP server (see `communication-patterns`, which handles WebSocket upgrades).
 2. Frontend: create `frontend/src/labs/<lab>/<Lab>.jsx`, then add it to [`frontend/src/labs/registry.js`](frontend/src/labs/registry.js). It gets a route and a home-page card automatically.

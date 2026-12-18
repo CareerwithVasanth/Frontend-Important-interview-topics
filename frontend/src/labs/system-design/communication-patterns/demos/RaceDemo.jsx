@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { seconds } from '../api.js';
-import { avgDelay, ServerControls, TickerCard, Timeline } from '../components.jsx';
+import { avgDelay, seconds } from '../api.js';
+import { ServerControls, TickerCard, Timeline } from '../components.jsx';
 import { useEventSource, useLongPolling, usePolling, useRequestResponse, useWebSocket } from '../transports.js';
 import { useWire } from '../useWire.js';
 
