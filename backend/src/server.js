@@ -27,8 +27,8 @@ app.use((err, _req, res, _next) => {
   res.status(err.status ?? 500).json({ error: err.message ?? 'Internal Server Error' });
 });
 
-app.listen(config.port, () => {
+const server = app.listen(config.port, () => {
   console.log(`API listening on http://localhost:${config.port}`);
   console.log(`CORS (with credentials) allowed for: ${config.frontendOrigins.join(', ')}`);
-  for (const { start } of modules) start?.();
+  for (const { start } of modules) start?.(server);
 });
